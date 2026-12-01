@@ -931,9 +931,13 @@ void updateExternal(std::filesystem::path const& sheetDir) {
 	g_external = std::move(pack);
 }
 
+// 안드로이드는 게임 기본 그림이 APK 안("assets")에 있어 디스크 경로가 아니다. equivalent는 실패하므로
+// 그때는 글자 그대로 비교한다 (getResourcesDir()도 "assets", 시트 경로도 "assets/...").
 bool sameDir(std::filesystem::path const& a, std::filesystem::path const& b) {
+	if (a.empty() || b.empty()) return false;
 	std::error_code ec;
-	return !a.empty() && !b.empty() && std::filesystem::equivalent(a, b, ec);
+	if (std::filesystem::equivalent(a, b, ec)) return true;
+	return ec && a.lexically_normal() == b.lexically_normal();
 }
 
 // Geode 버튼 시트를 실제 로드된 Geode 시트 텍스쳐에 연결한다. 크기와 기준 프레임 위치가 둘 다 맞아야 한다
@@ -1064,6 +1068,18 @@ void refreshBindings() {
 		log::info("theme off: no matching theme data for the loaded UHD sheets (pack without theme-data, or "
 		          "texture quality below High). GJ_GameSheet04 is {}x{}, main sheet folder: {}",
 		          tex ? tex->getPixelsWide() : 0, tex ? tex->getPixelsHigh() : 0, theme::pathString(sheetDir));
+		// 그래픽 품질 High만 UHD 그림(배율 4)을 쓴다. 폰은 Medium인 경우가 많아 아무 변화가 없으니 한 번 알려 준다
+		if (CCDirector::sharedDirector()->getContentScaleFactor() < 3.5f) {
+			static bool told = false;
+			if (!told) {
+				told = true;
+				Loader::get()->queueInMainThread([] {
+					Notification::create("Diamond Theme: set Texture Quality to High (Graphics settings) "
+					                     "to theme buttons.", NotificationIcon::Info, 5.f)
+						->show();
+				});
+			}
+		}
 	}
 }
 
