@@ -111,7 +111,7 @@ float g_vp[4] = {0, 0, 1, 1};
 CCGLProgram* makeProgram(char const* frag, char const* vert = VERTEX) {
 	auto p = new CCGLProgram();
 	if (!p->initWithVertexShaderByteArray(vert, frag)) {
-		log::error("glass shader compile failed:\n{}\n{}", p->vertexShaderLog(), p->fragmentShaderLog());
+		theme::reportCompileFailure(p, "glass");
 		p->release();
 		return nullptr;
 	}

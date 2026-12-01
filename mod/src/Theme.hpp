@@ -246,6 +246,10 @@ bool statsEnabled();
 
 // 셰이더 링크 오류 로그. CCGLProgram::programLog는 맥(M1)판에 없어 GL에서 직접 읽는다.
 std::string linkLog(cocos2d::CCGLProgram* p);
+// 셰이더 컴파일 실패를 기록한다 (정점/조각 셰이더 오류 + 그래픽카드/드라이버 정보) 그리고 한 번 알린다.
+// CCGLProgram::vertexShaderLog/fragmentShaderLog는 윈도우판에서 GLEW 함수 포인터 변수의 주소를 함수로
+// 실행해 튕기므로(v0.18.6까지) 쓰지 않는다.
+void reportCompileFailure(cocos2d::CCGLProgram* p, char const* what);
 void tickStats();
 
 // 셰이더를 쓰는 상태에서 호출 (전역 설정은 프레임당 한 번만 보낸다)

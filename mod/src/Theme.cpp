@@ -1580,11 +1580,49 @@ std::string linkLog(CCGLProgram* p) {
 
 namespace {
 
+std::string shaderLog(GLuint shader) {
+	if (!shader || !glIsShader(shader)) return "(no shader)";
+	GLint len = 0;
+	glGetShaderiv(shader, GL_INFO_LOG_LENGTH, &len);
+	if (len <= 1) return "(empty log)";
+	std::string out(static_cast<size_t>(len), '\0');
+	glGetShaderInfoLog(shader, len, nullptr, out.data());
+	out.resize(std::strlen(out.c_str()));
+	return out;
+}
+
+char const* glString(GLenum name) {
+	auto s = reinterpret_cast<char const*>(glGetString(name));
+	return s ? s : "?";
+}
+
+} // namespace
+
+void reportCompileFailure(CCGLProgram* p, char const* what) {
+	log::error("{} shader compile failed on {} / {} / GL {} / GLSL {}\nvertex: {}\nfragment: {}", what,
+	           glString(GL_VENDOR), glString(GL_RENDERER), glString(GL_VERSION),
+	           glString(GL_SHADING_LANGUAGE_VERSION), shaderLog(p->m_uVertShader), shaderLog(p->m_uFragShader));
+	static bool told = false;
+	if (told) return;
+	told = true;
+	bool glass = std::string_view(what) == "glass";
+	Loader::get()->queueInMainThread([glass] {
+		Notification::create(glass ? "Diamond Theme: this graphics driver could not compile the glass shader, so "
+		                             "glass effects are off. Please send your Geode log to the developer."
+		                           : "Diamond Theme: this graphics driver could not compile the theme shader, so "
+		                             "the theme is off. Please send your Geode log to the developer.",
+		                     NotificationIcon::Warning, 6.f)
+			->show();
+	});
+}
+
+namespace {
+
 // 셰이더 컴파일/링크 + uniform 위치. 컨텍스트가 바뀌면 같은 객체에 다시 호출한다
 // (스프라이트들이 이 객체 포인터를 들고 있으므로 새 객체로 바꾸지 않는다).
 bool initProgram(CCGLProgram* p) {
 	if (!p->initWithVertexShaderByteArray(VERTEX_SHADER, FRAGMENT_SHADER)) {
-		log::error("shader compile failed:\n{}\n{}", p->vertexShaderLog(), p->fragmentShaderLog());
+		reportCompileFailure(p, "theme");
 		return false;
 	}
 	p->addAttribute(kCCAttributeNamePosition, kCCVertexAttrib_Position);
