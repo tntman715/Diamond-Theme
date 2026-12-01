@@ -347,8 +347,9 @@ void main() {
     bool wholeLike = u_whole > 0.5 || u_packWhole > 0.5;
     if (wholeLike) m = vec3(0.0, m.r + m.g + m.b, 0.0);
     float keep = clamp(1.0 - m.r - m.g - m.b, 0.0, 1.0);
-    bool active = u_active > 0.5;
-    bool activeLine = active && u_activeMode > 0.5;
+    // 'active'는 GLSL 예약어라 인텔 드라이버가 컴파일을 거부한다 (NVIDIA/WebGL은 통과)
+    bool isActive = u_active > 0.5;
+    bool activeLine = isActive && u_activeMode > 0.5;
     vec3 grad = activeLine ? activeAt(loc) : gradAt(loc);
 
     // u_style.z < 0: 바탕이 단색이 아니다 (바닐라 구조 팩) → 원본 색 = 픽셀 그대로
@@ -390,7 +391,7 @@ void main() {
     vec3 fillCol;
     // 분할 없는 프레임(whole): 바탕 = 그림 전체이므로 바탕색 설정 대신 항상 원래 그림 (색 조정/효과는 그대로)
     if (wholeLike) fillCol = straight;
-    else if (active && u_activeFill > 0.5) fillCol = u_aFill;
+    else if (isActive && u_activeFill > 0.5) fillCol = u_aFill;
     // (원본 흐름: 원본 그림 바탕도 아이콘과 같이 색상이 흐른다)
     else if (u_fillMode < 0.5) fillCol = textured ? hueShift(straight, u_time * u_flow * u_flowBody) : vec3(u_style.z);
     else if (u_fillMode < 1.5) fillCol = u_fill;
@@ -402,7 +403,7 @@ void main() {
         fillCol = mix(u_fill, u_fill2, fu);
     }
     else fillCol = grad * u_fillTheme;   // 테두리 그라데이션을 어둡게 깐 바탕
-    if (adj && m.g > 0.0 && !(active && u_activeFill > 0.5)) fillCol = adjustCol(fillCol, u_adjFill + hueOff);
+    if (adj && m.g > 0.0 && !(isActive && u_activeFill > 0.5)) fillCol = adjustCol(fillCol, u_adjFill + hueOff);
 
     // 유리: 바탕 자리에 버튼 뒤 배경(블러)을 깐다. 가장자리에서는 배경이 렌즈처럼 휘고(굴절) 테두리 빛이 돈다
     if (u_glassOn > 0.5 && m.g > 0.0) {
@@ -464,7 +465,7 @@ void main() {
     vec3 keepCol = (adj && keep > 0.0) ? adjustCol(straight, u_adjKeep + hueOff) : straight;
     vec3 col = m.r * outlineCol + m.g * fillCol + m.b * glyphCol + keep * keepCol;
     // 켜진 버튼의 색조 변화: 완성된 그림 전체에 (분할 없는 팩도 켜짐 상태가 보이게)
-    if (active && u_activeAdjOn > 0.5 && u_noMask < 0.5) col = adjustHsv(rgb2hsv(clamp(col, 0.0, 1.0)), u_activeAdj);
+    if (isActive && u_activeAdjOn > 0.5 && u_noMask < 0.5) col = adjustHsv(rgb2hsv(clamp(col, 0.0, 1.0)), u_activeAdj);
     // 윤곽선 없는 팩에서는 테두리로 상태를 보여 줄 수 없으므로 비활성 느낌 베이스는 전체를 어둡게
     if (plainVanilla && u_vanilla > 1.5) col *= 0.55;
 
