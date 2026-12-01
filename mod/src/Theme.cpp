@@ -883,8 +883,8 @@ void reportStale(std::string const& packName) {
 	static std::unordered_set<std::string> reported;
 	if (!reported.insert(packName).second) return;
 	Loader::get()->queueInMainThread([packName] {
-		Notification::create(fmt::format("Diamond Theme: theme data for \"{}\" is out of date (the pack changed). "
-		                                 "Rebuild it with the pack tool.", packName),
+		log::warn("theme data for \"{}\" is out of date (the pack changed); rebuild it with the pack tool", packName);
+		Notification::create(fmt::format("Diamond Theme: \"{}\" data is out of date", packName),
 		                     NotificationIcon::Warning, 4.f)
 			->show();
 	});
@@ -1074,8 +1074,7 @@ void refreshBindings() {
 			if (!told) {
 				told = true;
 				Loader::get()->queueInMainThread([] {
-					Notification::create("Diamond Theme: set Texture Quality to High (Graphics settings) "
-					                     "to theme buttons.", NotificationIcon::Info, 5.f)
+					Notification::create("Diamond Theme: set Texture Quality to High", NotificationIcon::Info, 5.f)
 						->show();
 				});
 			}
@@ -1607,10 +1606,9 @@ void reportCompileFailure(CCGLProgram* p, char const* what) {
 	told = true;
 	bool glass = std::string_view(what) == "glass";
 	Loader::get()->queueInMainThread([glass] {
-		Notification::create(glass ? "Diamond Theme: this graphics driver could not compile the glass shader, so "
-		                             "glass effects are off. Please send your Geode log to the developer."
-		                           : "Diamond Theme: this graphics driver could not compile the theme shader, so "
-		                             "the theme is off. Please send your Geode log to the developer.",
+		// Geode 알림은 한 줄이라 길면 화면 밖으로 잘린다. 짧게 쓰고 자세한 내용은 로그에 둔다
+		Notification::create(glass ? "Diamond Theme: glass error, glass off. Send your log."
+		                           : "Diamond Theme: shader error, theme off. Send your log.",
 		                     NotificationIcon::Warning, 6.f)
 			->show();
 	});
