@@ -3,6 +3,8 @@
 #include "Glass.hpp"
 #include "ThemeFile.hpp"
 
+#include <Geode/binding/EditorUI.hpp>
+#include <Geode/binding/GameManager.hpp>
 #include <Geode/utils/file.hpp>
 #include <Geode/ui/Notification.hpp>
 
@@ -1950,9 +1952,27 @@ bool hovered(CCMenuItem* item) {
 // 켜진 버튼: 토글(CCMenuItemToggler — 체크박스, 설정 토글, Geode 탭 등)의 "켜짐" 이미지 버튼.
 // 토글은 켜짐/꺼짐 이미지를 각각 버튼으로 들고 있다가 상태에 맞는 쪽만 보이게 하므로,
 // 지금 그려지는 버튼이 켜짐 쪽이면 켜진 상태다.
+// 레벨 에디터의 모드 버튼(만들기/편집/삭제/보기)과 Swipe·Free Move·Snap·Rotate 버튼은 토글이 아니라
+// 배경 그림만 GJ_button_01(꺼짐) ↔ GJ_button_02(켜짐)로 바꿔 상태를 보여 준다.
+// 팩이 두 배경을 똑같이 그리면 구별이 안 되므로, 에디터가 들고 있는 상태값을 직접 읽는다.
+bool editorActive(CCMenuItem* item) {
+	auto ui = EditorUI::get();
+	if (!ui) return false;
+	if (item == ui->m_deleteModeBtn) return ui->m_selectedMode == 1;
+	if (item == ui->m_buildModeBtn) return ui->m_selectedMode == 2;
+	if (item == ui->m_editModeBtn) return ui->m_selectedMode == 3;
+	if (item == ui->m_viewModeBtn) return ui->m_selectedMode == 4;
+	if (item == ui->m_swipeBtn) return ui->m_swipeEnabled;
+	if (item == ui->m_freeMoveBtn) return ui->m_freeMoveEnabled;
+	if (item == ui->m_snapBtn) return GameManager::get()->getGameVariable("0008");
+	if (item == ui->m_rotateBtn) return GameManager::get()->getGameVariable("0007");
+	return false;
+}
+
 bool isActive(CCMenuItem* item) {
 	auto toggler = typeinfo_cast<CCMenuItemToggler*>(item->getParent());
-	return toggler && toggler->m_onButton == item && toggler->m_toggled;
+	if (toggler) return toggler->m_onButton == item && toggler->m_toggled;
+	return editorActive(item);
 }
 
 }
