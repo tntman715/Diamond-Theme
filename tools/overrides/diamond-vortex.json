@@ -1,6 +1,10 @@
 {
 	"themed": [],
-	"plain": [],
+	"plain": [
+		"GJ_dailyRewardBtn_001.png",
+		"GJ_freeChestBtn_001.png",
+		"GJ_adChestBtn_001.png"
+	],
 	"icons": [
 		"GJ_ngBtn_001.png"
 	]

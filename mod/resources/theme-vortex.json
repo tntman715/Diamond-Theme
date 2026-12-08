@@ -10,5 +10,8 @@
   "accent": "#ffffff",
   "glyph": "gradient",
   "whiteOutline": "accent",
-  "fonts": { "bigFont": "original", "goldFont": "original" }
+  "fonts": { "bigFont": "original", "goldFont": "original" },
+  "packs": {
+    "vanilla-gd": { "fill": "#171717", "whiteOutline": "gradient" }
+  }
 }

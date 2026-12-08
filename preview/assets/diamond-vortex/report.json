@@ -555,15 +555,7 @@
    "coverage": 1.0
   },
   "GJ_dailyRewardBtn_001.png": {
-   "themed": true,
-   "gradRatio": 0.559,
-   "fillRatio": 0.005,
-   "explained": 0.776,
-   "outline": "gradient",
-   "glyph": "gradient",
-   "fill": "#000000",
-   "refined": 365,
-   "coverage": 0.997
+   "themed": false
   },
   "GJ_deSelBtn2_001.png": {
    "themed": true,
@@ -862,15 +854,7 @@
    "glyph": "none"
   },
   "GJ_freeChestBtn_001.png": {
-   "themed": true,
-   "gradRatio": 0.578,
-   "fillRatio": 0.003,
-   "explained": 0.765,
-   "outline": "white",
-   "glyph": "gradient",
-   "fill": "#000000",
-   "refined": 695,
-   "coverage": 0.999
+   "themed": false
   },
   "GJ_freeStuffBtn_001.png": {
    "themed": false,

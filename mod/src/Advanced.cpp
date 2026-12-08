@@ -6,6 +6,7 @@
 #include <Geode/ui/ColorPickPopup.hpp>
 #include <Geode/ui/Popup.hpp>
 #include <Geode/ui/ScrollLayer.hpp>
+#include <Geode/ui/TextInput.hpp>
 #include <Geode/utils/file.hpp>
 
 #include <algorithm>
@@ -113,6 +114,9 @@ protected:
 	CCMenu* m_tabMenu = nullptr;
 	ScrollLayer* m_list = nullptr;
 	std::unordered_map<int, CCLabelBMFont*> m_values;   // 항목 번호 → 값 표시 라벨 (지금 탭)
+	// 숫자 항목: 슬라이더와 값 입력칸 (폰에서는 슬라이더로 정확한 값을 맞추기 어려워 직접 입력도 받는다)
+	std::unordered_map<int, Slider*> m_sliders;
+	std::unordered_map<int, TextInput*> m_inputs;
 
 	bool initPopup() {
 		if (!Popup::init(WIDTH, HEIGHT)) return false;
@@ -205,7 +209,28 @@ protected:
 				slider->setValue((numberOf(f) - f.min) / std::max(f.max - f.min, 0.0001f));
 				slider->updateBar();
 				row->addChild(slider);
-				valueLabel(formatNumber(f, numberOf(f)), LIST_W - 8.f, {1.f, 0.5f});
+				m_sliders[index] = slider;
+
+				auto input = TextInput::create(54.f, formatNumber(f, f.defNumber));
+				input->setScale(0.7f);
+				input->setPosition({LIST_W - 26.f, ROW_H / 2});
+				input->setCommonFilter(f.min < 0 ? CommonFilter::Float : CommonFilter::UFloat);
+				input->setMaxCharCount(8);
+				input->setString(formatNumber(f, numberOf(f)));
+				// 입력하는 동안은 글자를 고치지 않고 값만 반영한다 ("1"을 거쳐 "10"을 칠 때 범위로 바뀌면 안 되니까)
+				input->setCallback([this, index](std::string const& text) {
+					auto parsed = utils::numFromString<float>(text);
+					if (!parsed) return;
+					this->setNumber(index, parsed.unwrap(), false);
+				});
+				// 입력이 끝나면 실제로 들어간 값(범위·단위로 맞춘 값)을 보여 준다
+				// (창이 닫히며 입력칸이 지워질 때도 불릴 수 있어 창(this)은 건드리지 않는다)
+				input->setFocusCallback([input, index](TextInput::FocusState state) {
+					if (state != TextInput::FocusState::Unfocused) return;
+					input->setString(formatNumber(g_fields[index], numberOf(g_fields[index])));
+				});
+				row->addChild(input);
+				m_inputs[index] = input;
 				break;
 			}
 			case Kind::Toggle: {
@@ -248,6 +273,8 @@ protected:
 
 	void buildList() {
 		m_values.clear();
+		m_sliders.clear();
+		m_inputs.clear();
 		auto content = m_list->m_contentLayer;
 		content->removeAllChildren();
 		// 줄은 직접 위에서부터 놓는다 (Geode 버전마다 기본 목록 레이아웃의 크기 맞춤/정렬 방식이 달라
@@ -290,11 +317,23 @@ protected:
 		int index = thumb->getTag();
 		if (index < 0 || index >= static_cast<int>(g_fields.size())) return;
 		auto const& f = g_fields[index];
-		float v = f.min + thumb->getValue() * (f.max - f.min);
+		this->setNumber(index, f.min + thumb->getValue() * (f.max - f.min), true);
+	}
+
+	// 숫자 항목 값 바꾸기: 단위(step)와 범위로 맞춰 저장하고, 슬라이더 위치와 (원하면) 입력칸 글자도 맞춘다
+	void setNumber(int index, float v, bool updateText) {
+		auto const& f = g_fields[index];
+		if (!std::isfinite(v)) return;
 		if (f.step > 0) v = f.min + std::round((v - f.min) / f.step) * f.step;
 		v = std::clamp(v, f.min, f.max);
 		set(f, v);
-		if (auto it = m_values.find(index); it != m_values.end()) it->second->setString(formatNumber(f, v).c_str());
+		if (auto it = m_sliders.find(index); it != m_sliders.end() && !updateText) {
+			it->second->setValue((v - f.min) / std::max(f.max - f.min, 0.0001f));
+			it->second->updateBar();
+		}
+		if (auto it = m_inputs.find(index); it != m_inputs.end() && updateText) {
+			it->second->setString(formatNumber(f, v));
+		}
 	}
 
 	void onToggle(CCObject* sender) {
