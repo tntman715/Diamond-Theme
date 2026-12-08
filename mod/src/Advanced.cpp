@@ -271,8 +271,11 @@ protected:
 
 	void onTab(CCObject* sender) {
 		m_tab = sender->getTag();
-		this->buildTabs();
-		this->buildList();
+		// 누른 탭 버튼이 아직 자기 클릭 처리 중이므로 지금 지우면 안 된다: 다음 프레임에 다시 만든다
+		Loader::get()->queueInMainThread([self = Ref<AdvancedPopup>(this)] {
+			self->buildTabs();
+			self->buildList();
+		});
 	}
 
 	void onReset(CCObject*) {

@@ -46,7 +46,13 @@ void main() {
 // - 스프라이트 색/투명도(v_fragmentColor)를 마지막에 곱한다
 constexpr char const* FRAGMENT_SHADER = R"(
 #ifdef GL_ES
+// 모바일 mediump는 16비트(애플 GPU)라 시간 값이 몇 분 만에 뚝뚝 끊기고 아주 작은 수가 0이 된다.
+// 되는 기기에서는 PC와 같은 32비트로 계산한다.
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 #endif
 varying vec4 v_fragmentColor;
 varying vec2 v_texCoord;
@@ -208,7 +214,9 @@ vec3 rgb2hsv(vec3 c) {
     vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
     vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
     float d = q.x - min(q.w, q.y);
-    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+    // 0으로 나누기 방지 값은 1e-4: 모바일 mediump(16비트)에서 1e-10은 0이 되어 검은/회색 픽셀이 0/0 = NaN →
+    // 검게 그려진다 (iOS 테스터 영상: 흐르는 프리셋(neon, vortex)으로 바꾸면 버튼이 전부 검게 변함)
+    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-4)), d / (q.x + 1e-4), q.x);
 }
 
 vec3 hueShift(vec3 c, float turns) {
@@ -309,7 +317,7 @@ void main() {
         // 노드 공간 정점 위치 → 0..1 (y-down)
         loc = vec2((v_pos.x - u_bounds.x) / max(u_bounds.z, 0.001), 1.0 - (v_pos.y - u_bounds.y) / max(u_bounds.w, 0.001));
     } else {
-        vec2 t = clamp((uv - u_rect.xy) / max(u_rect.zw - u_rect.xy, vec2(0.000001)), 0.0, 1.0);
+        vec2 t = clamp((uv - u_rect.xy) / max(u_rect.zw - u_rect.xy, vec2(0.0001)), 0.0, 1.0);
         vec2 lt = u_rotated > 0.5 ? vec2(t.y, 1.0 - t.x) : t;
         loc = u_trim.xy + lt * u_trim.zw;
     }
@@ -941,6 +949,15 @@ bool sameDir(std::filesystem::path const& a, std::filesystem::path const& b) {
 	return ec && a.lexically_normal() == b.lexically_normal();
 }
 
+// 시트 폴더가 텍스쳐 로더가 관리하는 팩 폴더 안인지 (packs/, 압축 푼 팩 모두 geode.texture-loader 아래)
+bool inTexturePack(std::filesystem::path const& dir) {
+	if (dir.empty()) return false;
+	for (auto const& part : dir) {
+		if (part == "geode.texture-loader") return true;
+	}
+	return false;
+}
+
 // Geode 버튼 시트를 실제 로드된 Geode 시트 텍스쳐에 연결한다. 크기와 기준 프레임 위치가 둘 다 맞아야 한다
 // (Geode가 업데이트되어 시트 배치가 바뀌었거나 텍스쳐 팩이 Geode 스프라이트를 직접 그렸으면 건드리지 않는다).
 int bindAddons() {
@@ -986,7 +1003,10 @@ void refreshBindings() {
 		log::info("main sheet folder: {}", theme::pathString(sheetDir));
 	}
 	updateExternal(sheetDir);
-	bool fromGame = sameDir(sheetDir, theme::stdPath(dirs::getResourcesDir()));
+	// 게임 기본 폴더가 아니어도 텍스쳐 로더의 팩 폴더만 아니면 바닐라 시트로 본다.
+	// 모바일의 고화질 그림 모드(weebify.high-graphics-android 등)는 바닐라 UHD 시트를 자기 config 폴더에서 읽힌다
+	// (iOS 테스터: 팩 없이 켰는데 "theme off"). 배치는 아래에서 크기 + 기준 프레임으로 다시 확인한다.
+	bool fromGame = sameDir(sheetDir, theme::stdPath(dirs::getResourcesDir())) || (!sheetDir.empty() && !inTexturePack(sheetDir));
 
 	std::vector<Pack*> candidates;
 	if (g_external) candidates.push_back(g_external.get());

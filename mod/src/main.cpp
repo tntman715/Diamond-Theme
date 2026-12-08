@@ -333,6 +333,9 @@ class $modify(ThemedMenuItem, CCMenuItemSpriteExtra) {
 	void activate() {
 		int style = m_fields->lastRelease;
 		m_fields->lastRelease = 0;
+		// 콜백이 이 버튼을 지울 수 있다 (탭 버튼을 removeAllChildren 후 다시 만드는 팝업 등).
+		// 붙잡아 두지 않으면 아래에서 해제된 메모리를 읽어 튕긴다 (iOS 고급 설정 두 번째 탭)
+		Ref<CCMenuItemSpriteExtra> keep = this;
 		CCMenuItemSpriteExtra::activate();
 		auto image = getNormalImage();
 		if (!style || !image || image->getActionByTag(PRESS_TAG)) return;
